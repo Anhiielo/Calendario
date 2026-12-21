@@ -25,31 +25,59 @@ function Dialog({ title, subtitle, onClose, children }) {
   </dialog>;
 }
 
-export function EvaluationDetails({ selection, onClose, onEdit, onRemove }) {
+export function EvaluationDetails({ selection, onClose, onEdit, onRemove, availableWeeks, onReschedule }) {
   const { item, course } = selection;
   const isManual = item.origen === 'manual';
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [week, setWeek] = useState('');
+  const [error, setError] = useState('');
+
+  function submitMove(event) {
+    event.preventDefault();
+    try {
+      onReschedule(Number(week));
+    } catch (problem) {
+      setError(problem.message);
+    }
+  }
+
   return <Dialog title={item.tipo} subtitle={course.nombre} onClose={onClose}>
     <dl>
       <div><dt>Semana</dt><dd>{item.semana}</dd></div>
       <div><dt>Valor</dt><dd>{evaluationValue(item)}</dd></div>
+      {!isManual && item.semanaOriginal !== item.semana &&
+        <div><dt>Semana en el sílabo</dt><dd>{item.semanaOriginal}</dd></div>}
       <div className="source">
         <dt>Fuente</dt><dd>{isManual ? 'Agregada manualmente' : `${course.archivo}, página ${item.pagina}`}</dd>
       </div>
     </dl>
-    {isManual && (confirmRemove
-      ? <div className="removal">
+    {confirmRemove ? <div className="removal">
         <p>¿Eliminar esta evaluación de la semana {item.semana}?</p>
         <div className="dialog-actions">
           <button type="button" className="secondary" onClick={() => setConfirmRemove(false)}>Cancelar</button>
           <button type="button" className="danger" onClick={() => onRemove(item.id)}>Confirmar eliminación</button>
         </div>
-      </div>
-      : <div className="dialog-actions">
-        <button type="button" className="secondary" onClick={() => setConfirmRemove(true)}>Eliminar</button>
-        <button type="button" className="primary" onClick={() => onEdit(item)}>Editar evaluación</button>
-      </div>
-    )}
+      </div> : moving ? <form className="evaluation-form" onSubmit={submitMove}>
+        {availableWeeks.length > 0 ? <label>
+          <span>Nueva semana</span>
+          <select value={week} required onChange={event => { setWeek(event.target.value); setError(''); }}>
+            <option value="">Selecciona una semana</option>
+            {availableWeeks.map(option => <option key={option} value={option}>Semana {option}</option>)}
+          </select>
+        </label> : <p className="move-help">No hay semanas libres para mover esta evaluación sin cambiar su orden.</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <button type="button" className="secondary" onClick={() => { setMoving(false); setWeek(''); setError(''); }}>Cancelar</button>
+          {availableWeeks.length > 0 && <button type="submit" className="primary">Confirmar cambio</button>}
+        </div>
+      </form> : <div className="dialog-actions">
+        {isManual && <>
+          <button type="button" className="secondary" onClick={() => setConfirmRemove(true)}>Eliminar</button>
+          <button type="button" className="secondary" onClick={() => onEdit(item)}>Editar evaluación</button>
+        </>}
+        <button type="button" className="primary" onClick={() => setMoving(true)}>Mover de semana</button>
+      </div>}
   </Dialog>;
 }
 

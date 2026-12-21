@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { CalendarDays, Download, FileText, Plus, RotateCcw, Upload } from 'lucide-react';
 import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
 import { downloadCalendarImage } from './calendar-image.js';
-import { coursesWithAdditional, saveAdditional } from './additional-evaluations.js';
+import { saveAdditional } from './additional-evaluations.js';
 import { EvaluationDetails, EvaluationForm } from './evaluation-dialogs.jsx';
+import { allowedWeeks, rescheduleEvaluation, scheduledCourses } from './reschedule.js';
 import './style.css';
 
 const storageKey = 'calendario-evaluaciones:v1';
@@ -42,7 +43,18 @@ async function request(path, options) {
   return data;
 }
 
-function Calendar({ courses, onSelect }) {
+function Calendar({ courses, rows, busy, onSelect, onDropEvaluation }) {
+  const [dragging, setDragging] = useState(null);
+  const draggedCourse = courses.find(course => course.id === dragging?.courseId);
+  const destinationWeeks = draggedCourse ? new Set(allowedWeeks(draggedCourse, dragging.item, rows.length)) : null;
+
+  function drop(event, courseId, week) {
+    if (!dragging || busy) return;
+    event.preventDefault();
+    setDragging(null);
+    onDropEvaluation(dragging, courseId, week);
+  }
+
   return <div className="table-wrap" tabIndex={0} aria-label="Calendario por semana y curso">
     <table aria-label="Cuadro de evaluaciones">
       <thead>
@@ -54,18 +66,33 @@ function Calendar({ courses, onSelect }) {
         )}</tr>
       </thead>
       <tbody>
-        {calendarRows(courses).map(({ week, cells }) =>
+        {rows.map(({ week, cells }) =>
           <tr key={week}>
             <th scope="row">{week}</th>
             {courses.map((course, column) =>
-              <td key={course.id}>
+              <td key={course.id}
+                className={course.id === dragging?.courseId && destinationWeeks?.has(week) ? 'drop-target' : undefined}
+                onDragOver={event => {
+                  if (!dragging || busy) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = 'move';
+                }}
+                onDrop={event => drop(event, course.id, week)}>
                 {cells[column].map((item, index) =>
                   <button
-                    key={item.id || index}
+                    key={item.id ?? item.indiceSilabo ?? index}
                     type="button"
                     className={`evaluation ${evaluationStyle(item.etiqueta)}${item.origen === 'manual' ? ' manual' : ''}`}
                     aria-label={`${course.abreviatura}, semana ${week}, ${item.tipo}, ${evaluationValue(item)}`}
+                    disabled={busy}
+                    draggable={!busy}
                     onClick={() => onSelect({ item, course })}
+                    onDragStart={event => {
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', item.tipo);
+                      setDragging({ item, courseId: course.id });
+                    }}
+                    onDragEnd={() => setDragging(null)}
                   >
                     <span>{item.etiqueta}</span>
                     <strong>{evaluationValue(item)}</strong>
@@ -84,6 +111,7 @@ function App() {
   const [data, setData] = useState(() => readSaved() ?? { cursos: [], adicionales: [] });
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
+  const [moveProblem, setMoveProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -100,6 +128,7 @@ function App() {
     setBeforeReset(data);
     persist({ cursos: [], adicionales: [] });
     setErrors([]);
+    setMoveProblem('');
     setSelected(null);
     setNotice('Calendario reiniciado. Carga el primer sílabo.');
   }
@@ -117,6 +146,7 @@ function App() {
     if (!files.length) return;
     setBusy(true);
     setErrors([]);
+    setMoveProblem('');
     setNotice('');
     try {
       const payload = new FormData();
@@ -135,7 +165,8 @@ function App() {
     }
   }
 
-  const courses = coursesWithAdditional(data?.cursos || [], data?.adicionales);
+  const courses = scheduledCourses(data);
+  const rows = calendarRows(courses);
   const count = courses.reduce((total, course) => total + course.evaluaciones.length, 0);
   const periods = [...new Set(courses.map(course => course.periodo).filter(Boolean))];
   const observations = courses.flatMap(course => course.observaciones.map(mensaje => ({ archivo: course.abreviatura, mensaje })));
@@ -147,6 +178,17 @@ function App() {
 
   function saveEvaluation(draft, id) {
     const additional = saveAdditional(data.adicionales || [], data.cursos, draft, id);
+    if (id) {
+      const previous = data.adicionales.find(entry => entry.id === id);
+      const updated = additional.find(entry => entry.id === id);
+      if (previous.cursoId === updated.cursoId && previous.semana !== updated.semana) {
+        rescheduleEvaluation(data, previous.cursoId, previous, updated.semana);
+      } else if (previous.cursoId !== updated.cursoId && courses.some(course =>
+        course.id === updated.cursoId && course.evaluaciones.some(item => item.semana === updated.semana),
+      )) {
+        throw new Error('Ese curso ya tiene una evaluación en la semana elegida.');
+      }
+    }
     persist({ ...data, adicionales: additional });
     setEditor(null);
     setNotice(id ? 'Evaluación actualizada.' : 'Evaluación agregada al calendario.');
@@ -161,6 +203,25 @@ function App() {
     persist({ ...data, adicionales: data.adicionales.filter(item => item.id !== id) });
     setSelected(null);
     setNotice('Evaluación eliminada.');
+  }
+
+  function moveEvaluation(item, courseId, week) {
+    const updated = rescheduleEvaluation(data, courseId, item, week);
+    setMoveProblem('');
+    if (updated === data) return;
+    persist(updated);
+    setSelected(null);
+    setNotice(`${item.tipo} pasó a la semana ${week}.`);
+  }
+
+  function dropEvaluation({ item, courseId }, targetCourseId, week) {
+    try {
+      if (courseId !== targetCourseId) throw new Error('Mueve la evaluación dentro de su mismo curso.');
+      moveEvaluation(item, courseId, week);
+    } catch (problem) {
+      setNotice('');
+      setMoveProblem(problem.message);
+    }
   }
 
   function suggestFromMessage(message, signal) {
@@ -213,6 +274,7 @@ function App() {
       </div>
     </header>
     {notice && <p className="notice" role="status">{notice}</p>}
+    {moveProblem && <p className="messages" role="alert">{moveProblem}</p>}
     {beforeReset && <button type="button" className="undo-button" onClick={undoReset} disabled={busy}>Deshacer reinicio</button>}
     {(errors.length > 0 || observations.length > 0) &&
       <ul className="messages" aria-label="Observaciones de lectura">
@@ -220,14 +282,19 @@ function App() {
           <li key={index}><strong>{archivo}</strong> · {mensaje}</li>,
         )}
       </ul>}
-    {courses.length ? <Calendar courses={courses} onSelect={setSelected} /> :
+    {courses.length ? <>
+      <p className="calendar-help">Arrastra una evaluación o ábrela para cambiarla de semana.</p>
+      <Calendar courses={courses} rows={rows} busy={busy} onSelect={setSelected} onDropEvaluation={dropEvaluation} />
+    </> :
       <div className="empty">
         <FileText size={29} />
         <h2>Carga tus sílabos</h2>
         <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>
       </div>}
     {selected && <EvaluationDetails selection={selected} onClose={() => setSelected(null)}
-      onEdit={editEvaluation} onRemove={removeEvaluation} />}
+      onEdit={editEvaluation} onRemove={removeEvaluation}
+      availableWeeks={allowedWeeks(selected.course, selected.item, rows.length)}
+      onReschedule={week => moveEvaluation(selected.item, selected.course.id, week)} />}
     {editor && <EvaluationForm courses={courses} entry={editor.entry} onClose={() => setEditor(null)}
       onSave={saveEvaluation} onSuggest={suggestFromMessage} />}
   </main>;
