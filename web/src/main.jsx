@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CalendarDays, Download, FileText, RotateCcw, Upload, X } from 'lucide-react';
-import { calendarRows, evaluationStyle, percent } from './calendar.js';
+import { CalendarDays, Download, FileText, Plus, RotateCcw, Upload } from 'lucide-react';
+import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
 import { downloadCalendarImage } from './calendar-image.js';
+import { coursesWithAdditional, saveAdditional } from './additional-evaluations.js';
+import { EvaluationDetails, EvaluationForm } from './evaluation-dialogs.jsx';
 import './style.css';
 
 const storageKey = 'calendario-evaluaciones:v1';
@@ -59,14 +61,14 @@ function Calendar({ courses, onSelect }) {
               <td key={course.id}>
                 {cells[column].map((item, index) =>
                   <button
-                    key={index}
+                    key={item.id || index}
                     type="button"
-                    className={`evaluation ${evaluationStyle(item.etiqueta)}`}
-                    aria-label={`${course.abreviatura}, semana ${week}, ${item.tipo}, ${percent(item.peso)}`}
+                    className={`evaluation ${evaluationStyle(item.etiqueta)}${item.origen === 'manual' ? ' manual' : ''}`}
+                    aria-label={`${course.abreviatura}, semana ${week}, ${item.tipo}, ${evaluationValue(item)}`}
                     onClick={() => onSelect({ item, course })}
                   >
                     <span>{item.etiqueta}</span>
-                    <strong>{percent(item.peso)}</strong>
+                    <strong>{evaluationValue(item)}</strong>
                   </button>,
                 )}
               </td>,
@@ -78,60 +80,32 @@ function Calendar({ courses, onSelect }) {
   </div>;
 }
 
-function Details({ selection, onClose }) {
-  const dialog = useRef(null);
-  const { item, course } = selection;
-  useEffect(() => {
-    dialog.current.showModal();
-  }, []);
-  return <dialog ref={dialog} aria-labelledby="details-title" onCancel={event => { event.preventDefault(); onClose(); }}
-    onClick={event => { if (event.target === dialog.current) onClose(); }}>
-    <div className="details">
-      <div className="details-heading">
-        <div><p>{course.nombre}</p><h2 id="details-title">{item.tipo}</h2></div>
-        <button className="icon-button" aria-label="Cerrar detalle" onClick={onClose}><X size={20} /></button>
-      </div>
-      <dl>
-        <div><dt>Semana</dt><dd>{item.semana}</dd></div>
-        <div><dt>Peso</dt><dd>{percent(item.peso)}</dd></div>
-        <div className="source"><dt>Fuente</dt><dd>{course.archivo}, página {item.pagina}</dd></div>
-      </dl>
-    </div>
-  </dialog>;
-}
-
 function App() {
-  const [data, setData] = useState(readSaved);
+  const [data, setData] = useState(() => readSaved() ?? { cursos: [], adicionales: [] });
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [loading, setLoading] = useState(!data);
   const [selected, setSelected] = useState(null);
+  const [editor, setEditor] = useState(null);
   const [beforeReset, setBeforeReset] = useState(null);
   const fileInput = useRef(null);
 
-  useEffect(() => {
-    if (data) return;
-    request('/api/ejemplo')
-      .then(setData)
-      .catch(error => setErrors([{ archivo: 'Calendario de ejemplo', mensaje: error.message }]))
-      .finally(() => setLoading(false));
-  }, []);
+  function persist(updated) {
+    setData(updated);
+    remember(updated);
+  }
 
   function resetCalendar() {
-    const empty = { cursos: [] };
     setBeforeReset(data);
-    setData(empty);
-    remember(empty);
+    persist({ cursos: [], adicionales: [] });
     setErrors([]);
     setSelected(null);
     setNotice('Calendario reiniciado. Carga el primer sílabo.');
   }
 
   function undoReset() {
-    setData(beforeReset);
-    remember(beforeReset);
+    persist(beforeReset);
     setBeforeReset(null);
     setErrors([]);
     setNotice('Calendario anterior restaurado.');
@@ -149,9 +123,7 @@ function App() {
       files.forEach(file => payload.append('archivos', file));
       const result = await request('/api/silabos', { method: 'POST', body: payload });
       if (result.cursos.length) {
-        const updated = { cursos: mergeCourses(data?.cursos || [], result.cursos) };
-        setData(updated);
-        remember(updated);
+        persist({ ...data, cursos: mergeCourses(data?.cursos || [], result.cursos) });
         setBeforeReset(null);
         setNotice(result.cursos.length === 1 ? 'Se leyó 1 sílabo.' : `Se leyeron ${result.cursos.length} sílabos.`);
       }
@@ -163,7 +135,7 @@ function App() {
     }
   }
 
-  const courses = data?.cursos || [];
+  const courses = coursesWithAdditional(data?.cursos || [], data?.adicionales);
   const count = courses.reduce((total, course) => total + course.evaluaciones.length, 0);
   const periods = [...new Set(courses.map(course => course.periodo).filter(Boolean))];
   const observations = courses.flatMap(course => course.observaciones.map(mensaje => ({ archivo: course.abreviatura, mensaje })));
@@ -172,6 +144,24 @@ function App() {
     courses.length && `${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'}`,
     courses.length && `${count} ${count === 1 ? 'evaluación' : 'evaluaciones'}`,
   ].filter(Boolean).join(' · ');
+
+  function saveEvaluation(draft, id) {
+    const additional = saveAdditional(data.adicionales || [], data.cursos, draft, id);
+    persist({ ...data, adicionales: additional });
+    setEditor(null);
+    setNotice(id ? 'Evaluación actualizada.' : 'Evaluación agregada al calendario.');
+  }
+
+  function editEvaluation(entry) {
+    setSelected(null);
+    setEditor({ entry });
+  }
+
+  function removeEvaluation(id) {
+    persist({ ...data, adicionales: data.adicionales.filter(item => item.id !== id) });
+    setSelected(null);
+    setNotice('Evaluación eliminada.');
+  }
 
   async function exportImage() {
     setExporting(true);
@@ -196,13 +186,16 @@ function App() {
       </div>
       <input type="file" ref={fileInput} accept="application/pdf,.pdf" multiple onChange={importSyllabi} hidden aria-label="Archivos de sílabo" />
       <div className="header-actions">
+        <button type="button" className="secondary" onClick={() => setEditor({})} disabled={busy || !courses.length}>
+          <Plus size={16} /> Agregar evaluación
+        </button>
         <button type="button" className="secondary" onClick={exportImage} disabled={exporting || busy || !courses.length}>
           <Download size={16} /> {exporting ? 'Preparando imagen…' : 'Descargar imagen'}
         </button>
         <button type="button" className="secondary" onClick={resetCalendar} disabled={busy || !courses.length}>
           <RotateCcw size={16} /> Reiniciar calendario
         </button>
-        <button type="button" className="primary" onClick={() => fileInput.current.click()} disabled={busy || loading}>
+        <button type="button" className="primary" onClick={() => fileInput.current.click()} disabled={busy}>
           <Upload size={17} /> {busy ? 'Leyendo sílabos…' : 'Cargar sílabos'}
         </button>
       </div>
@@ -218,10 +211,12 @@ function App() {
     {courses.length ? <Calendar courses={courses} onSelect={setSelected} /> :
       <div className="empty">
         <FileText size={29} />
-        <h2>{loading ? 'Cargando el calendario…' : 'Carga tus sílabos'}</h2>
-        {!loading && <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>}
+        <h2>Carga tus sílabos</h2>
+        <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>
       </div>}
-    {selected && <Details selection={selected} onClose={() => setSelected(null)} />}
+    {selected && <EvaluationDetails selection={selected} onClose={() => setSelected(null)}
+      onEdit={editEvaluation} onRemove={removeEvaluation} />}
+    {editor && <EvaluationForm courses={courses} entry={editor.entry} onClose={() => setEditor(null)} onSave={saveEvaluation} />}
   </main>;
 }
 

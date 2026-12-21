@@ -12,7 +12,7 @@
 body { margin: 0; min-width: 320px; }
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .63; }
-button:focus-visible, .table-wrap:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, .table-wrap:focus-visible {
   outline: 2px solid #277557;
   outline-offset: 3px;
 }
@@ -29,6 +29,8 @@ h1 { font-size: clamp(25px, 3.7vw, 39px); line-height: 1.06; letter-spacing: -.0
 .secondary { background: white; color: var(--forest); border: 1px solid var(--border); }
 .secondary:hover:not(:disabled) { background: #e7f1e8; }
 .secondary:disabled { cursor: default; }
+.danger { background: #8b332f; border: 1px solid #8b332f; color: #fff; border-radius: 8px; padding: 11px 15px; font-size: 14px; font-weight: 650; }
+.danger:hover { background: #6e2622; }
 .undo-button { color: var(--forest); background: none; text-decoration: underline; border: 0; padding: 0; margin: 0 0 14px; font-size: 14px; font-weight: 650; }
 .notice, .messages { margin: 0 0 14px; padding: 10px 13px; font-size: 14px; border-radius: 6px; }
 .notice { background: #dcefe2; color: #234b37; }
@@ -52,6 +54,7 @@ table tbody tr:hover td { background: #dff0dc; }
 .evaluation.project { background: #f8eac8; border-color: #e7d4a1; color: #573e15; }
 .evaluation.oral { background: #e5e4f4; border-color: #d0cce6; color: #43385f; }
 .evaluation:hover { border-color: currentColor; }
+.evaluation.manual { border-style: dashed; border-color: currentColor; }
 .empty { text-align: center; padding: 46px 14px; border: 1px solid var(--border); border-radius: 11px; background: white; }
 .empty svg { color: var(--forest); }
 .empty h2 { margin-bottom: 4px; font-size: 21px; }
@@ -68,6 +71,22 @@ dialog::backdrop { background: #18382b86; }
 .details dt { color: var(--muted); font-size: 13px; }
 .details dd { font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .details .source { grid-column: 1 / -1; }
+.details .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.removal p { color: #73322e; font-size: 14px; }
+.evaluation-form { display: grid; gap: 13px; margin-top: 17px; }
+.evaluation-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.evaluation-form input, .evaluation-form select {
+  min-height: 40px; min-width: 0; width: 100%; padding: 6px 9px; font: inherit; font-weight: 400;
+  color: inherit; background: white; border: 1px solid var(--border); border-radius: 6px;
+}
+.evaluation-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.evaluation-form legend { padding: 0 0 6px; font-size: 14px; font-weight: 600; }
+.week-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.week-picker button { min-height: 36px; padding: 0; color: inherit; background: #f1f7ee; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+.week-picker button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: white; font-weight: 650; }
+.value-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.evaluation-form .dialog-actions { margin-top: 2px; }
+.form-error { border-radius: 6px; padding: 9px 11px; margin: 0; color: #73322e; background: #f9e6e3; font-size: 14px; }
 @media (max-width: 880px) {
   main { padding: 28px 18px 40px; }
   .page-header { align-items: flex-start; flex-wrap: wrap; }

@@ -1,4 +1,4 @@
-import { calendarRows, evaluationStyle, percent } from './calendar.js';
+import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
 
 const colors = {
   ink: '#12281f',
@@ -101,12 +101,12 @@ export async function downloadCalendarImage(courses, subtitle) {
       const x = padding + weekWidth + courseWidth * column;
       cell(x, y, courseWidth, rowHeight, colors.rows[index % 2]);
       const top = y + (rowHeight - 24 * items.length) / 2;
-      items.forEach(({ etiqueta, peso }, itemIndex) => {
-        const label = `${etiqueta} ${percent(peso)}`;
+      items.forEach((item, itemIndex) => {
+        const label = `${item.etiqueta} ${evaluationValue(item)}`;
         const center = top + itemIndex * 24 + 12;
         context.font = '13px "Segoe UI", sans-serif';
         const badgeWidth = Math.min(courseWidth - 12, context.measureText(label).width + 16);
-        context.fillStyle = colors.evaluation[evaluationStyle(etiqueta)];
+        context.fillStyle = colors.evaluation[evaluationStyle(item.etiqueta)];
         context.fillRect(x + (courseWidth - badgeWidth) / 2, center - 10, badgeWidth, 20);
         text(label, x + courseWidth / 2, center, badgeWidth - 12, 13);
       });

@@ -1,4 +1,3 @@
-import json
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
@@ -25,10 +24,6 @@ def create_app():
         if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
             return JSONResponse({"detail": "Origen de la solicitud inválido."}, status_code=403)
         return await call_next(request)
-
-    @app.get("/api/ejemplo")
-    def get_example():
-        return json.loads((ROOT / "ejemplo.json").read_text(encoding="utf-8"))
 
     @app.post("/api/silabos")
     async def import_syllabi(archivos: Annotated[list[UploadFile], File()]):

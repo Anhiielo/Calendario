@@ -25,7 +25,7 @@ class CalendarTests(unittest.TestCase):
         self.assertFalse(is_pi_extra("propuesta de investigacion", "Trabajo de investigación", "50%"))
 
     def test_example_calendar(self):
-        example = json.loads((ROOT / "ejemplo.json").read_text(encoding="utf-8"))
+        example = json.loads((ROOT / "tests" / "fixtures" / "ejemplo.json").read_text(encoding="utf-8"))
         expected = {
             "EDA": [(4, 15), (8, 20), (13, 30), (15, 35)],
             "PI": [(5, 20), (10, 30), (15, 50)],
