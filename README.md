@@ -5,7 +5,7 @@ El calendario agrupa por semana las evaluaciones que figuran en los sílabos. Ca
 ## Abrir en Windows
 
 1. Ejecuta `iniciar.cmd`. La primera vez instala las dependencias en un entorno virtual de esta carpeta.
-2. Abre **http://127.0.0.1:8001**. El calendario inicial contiene las **20 evaluaciones** extraídas de los cinco sílabos de ejemplo.
+2. Abre **http://127.0.0.1:8001**. Si es tu primera visita, el calendario empieza vacío.
 3. Pulsa **Cargar sílabos** para añadir uno o varios PDF. Cada curso nuevo suma una columna. Si vuelves a cargar el sílabo de un curso que ya está en el cuadro, se actualiza esa columna.
 4. Para empezar un calendario vacío, pulsa **Reiniciar calendario**. Puedes usar **Deshacer reinicio** durante la misma visita, antes de volver a cargar un sílabo.
 5. Pulsa **Descargar imagen** para guardar el cuadro actual en PNG. La imagen incluye todas las semanas y cursos, incluso si en pantalla necesitas desplazarte.
@@ -26,7 +26,7 @@ Las evaluaciones adicionales se guardan en el navegador junto con el cuadro. Se 
 
 - `backend/silabos.py` localiza las tablas y extrae los campos.
 - `backend/main.py` recibe los PDF y entrega los datos del calendario.
-- `ejemplo.json` contiene el cuadro inicial generado a partir de los cinco sílabos.
+- `tests/fixtures/ejemplo.json` contiene datos de ejemplo para las pruebas.
 - `web/src/main.jsx` construye la grilla y el detalle de cada evaluación.
 - `web/src/calendar-image.js` genera el PNG en el navegador a partir de los mismos datos que la grilla.
 - `web/src/additional-evaluations.js` valida las actividades manuales y las combina con las evaluaciones extraídas.

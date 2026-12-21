@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CalendarDays, Download, FileText, Plus, RotateCcw, Upload } from 'lucide-react';
 import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
@@ -81,24 +81,15 @@ function Calendar({ courses, onSelect }) {
 }
 
 function App() {
-  const [data, setData] = useState(readSaved);
+  const [data, setData] = useState(() => readSaved() ?? { cursos: [], adicionales: [] });
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [loading, setLoading] = useState(!data);
   const [selected, setSelected] = useState(null);
   const [editor, setEditor] = useState(null);
   const [beforeReset, setBeforeReset] = useState(null);
   const fileInput = useRef(null);
-
-  useEffect(() => {
-    if (data) return;
-    request('/api/ejemplo')
-      .then(setData)
-      .catch(error => setErrors([{ archivo: 'Calendario de ejemplo', mensaje: error.message }]))
-      .finally(() => setLoading(false));
-  }, []);
 
   function persist(updated) {
     setData(updated);
@@ -204,7 +195,7 @@ function App() {
         <button type="button" className="secondary" onClick={resetCalendar} disabled={busy || !courses.length}>
           <RotateCcw size={16} /> Reiniciar calendario
         </button>
-        <button type="button" className="primary" onClick={() => fileInput.current.click()} disabled={busy || loading}>
+        <button type="button" className="primary" onClick={() => fileInput.current.click()} disabled={busy}>
           <Upload size={17} /> {busy ? 'Leyendo sílabos…' : 'Cargar sílabos'}
         </button>
       </div>
@@ -220,8 +211,8 @@ function App() {
     {courses.length ? <Calendar courses={courses} onSelect={setSelected} /> :
       <div className="empty">
         <FileText size={29} />
-        <h2>{loading ? 'Cargando el calendario…' : 'Carga tus sílabos'}</h2>
-        {!loading && <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>}
+        <h2>Carga tus sílabos</h2>
+        <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>
       </div>}
     {selected && <EvaluationDetails selection={selected} onClose={() => setSelected(null)}
       onEdit={editEvaluation} onRemove={removeEvaluation} />}
