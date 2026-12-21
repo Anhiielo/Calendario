@@ -70,13 +70,14 @@ dialog::backdrop { background: #18382b86; }
 .details .source { grid-column: 1 / -1; }
 @media (max-width: 880px) {
   main { padding: 28px 18px 40px; }
+  .page-header { align-items: flex-start; flex-wrap: wrap; }
   table { table-layout: auto; min-width: 100%; }
   table thead th { min-width: 116px; }
   table thead th:first-child { min-width: 62px; }
 }
 @media (max-width: 540px) {
   main { padding: 22px 12px 35px; }
-  .page-header { flex-wrap: wrap; margin-bottom: 17px; }
+  .page-header { margin-bottom: 17px; }
   .logo { width: 40px; height: 40px; }
   .logo svg { width: 22px; }
   .identity { gap: 9px; }

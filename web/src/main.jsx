@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CalendarDays, FileText, RotateCcw, Upload, X } from 'lucide-react';
+import { CalendarDays, Download, FileText, RotateCcw, Upload, X } from 'lucide-react';
+import { calendarRows, evaluationStyle, percent } from './calendar.js';
+import { downloadCalendarImage } from './calendar-image.js';
 import './style.css';
 
 const storageKey = 'calendario-evaluaciones:v1';
-const percent = value => `${new Intl.NumberFormat('es-PE').format(value)} %`;
 
 function readSaved() {
   try {
@@ -39,14 +40,7 @@ async function request(path, options) {
   return data;
 }
 
-function evaluationStyle(label) {
-  if (label === 'Proyecto') return 'project';
-  if (label === 'Exposición') return 'oral';
-  return 'assessment';
-}
-
 function Calendar({ courses, onSelect }) {
-  const weeks = Math.max(16, ...courses.flatMap(course => course.evaluaciones.map(item => item.semana)));
   return <div className="table-wrap" tabIndex={0} aria-label="Calendario por semana y curso">
     <table aria-label="Cuadro de evaluaciones">
       <thead>
@@ -58,12 +52,12 @@ function Calendar({ courses, onSelect }) {
         )}</tr>
       </thead>
       <tbody>
-        {Array.from({ length: weeks }, (_, index) => index + 1).map(week =>
+        {calendarRows(courses).map(({ week, cells }) =>
           <tr key={week}>
             <th scope="row">{week}</th>
-            {courses.map(course =>
+            {courses.map((course, column) =>
               <td key={course.id}>
-                {course.evaluaciones.filter(item => item.semana === week).map((item, index) =>
+                {cells[column].map((item, index) =>
                   <button
                     key={index}
                     type="button"
@@ -111,6 +105,7 @@ function App() {
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [loading, setLoading] = useState(!data);
   const [selected, setSelected] = useState(null);
   const [beforeReset, setBeforeReset] = useState(null);
@@ -172,16 +167,38 @@ function App() {
   const count = courses.reduce((total, course) => total + course.evaluaciones.length, 0);
   const periods = [...new Set(courses.map(course => course.periodo).filter(Boolean))];
   const observations = courses.flatMap(course => course.observaciones.map(mensaje => ({ archivo: course.abreviatura, mensaje })));
+  const subtitle = [
+    periods.join(' · ') || 'Planificación académica',
+    courses.length && `${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'}`,
+    courses.length && `${count} ${count === 1 ? 'evaluación' : 'evaluaciones'}`,
+  ].filter(Boolean).join(' · ');
+
+  async function exportImage() {
+    setExporting(true);
+    setNotice('');
+    setErrors(previous => previous.filter(error => error.archivo !== 'Descarga de imagen'));
+    try {
+      await downloadCalendarImage(courses, subtitle);
+      setNotice('Imagen del calendario preparada.');
+    } catch (error) {
+      setErrors(previous => [...previous, { archivo: 'Descarga de imagen', mensaje: error.message }]);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return <main>
     <header className="page-header">
       <div className="identity"><span className="logo"><CalendarDays size={27} /></span>
         <div><h1>Calendario de evaluaciones</h1>
-          <p>{periods.length ? periods.join(' · ') : 'Planificación académica'}{courses.length > 0 && ` · ${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'} · ${count} ${count === 1 ? 'evaluación' : 'evaluaciones'}`}</p>
+          <p>{subtitle}</p>
         </div>
       </div>
       <input type="file" ref={fileInput} accept="application/pdf,.pdf" multiple onChange={importSyllabi} hidden aria-label="Archivos de sílabo" />
       <div className="header-actions">
+        <button type="button" className="secondary" onClick={exportImage} disabled={exporting || busy || !courses.length}>
+          <Download size={16} /> {exporting ? 'Preparando imagen…' : 'Descargar imagen'}
+        </button>
         <button type="button" className="secondary" onClick={resetCalendar} disabled={busy || !courses.length}>
           <RotateCcw size={16} /> Reiniciar calendario
         </button>

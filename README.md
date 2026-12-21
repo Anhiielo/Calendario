@@ -8,6 +8,7 @@ El calendario agrupa por semana las evaluaciones que figuran en los sílabos. Ca
 2. Abre **http://127.0.0.1:8001**. El calendario inicial contiene las **20 evaluaciones** extraídas de los cinco sílabos de ejemplo.
 3. Pulsa **Cargar sílabos** para añadir uno o varios PDF. Cada curso nuevo suma una columna. Si vuelves a cargar el sílabo de un curso que ya está en el cuadro, se actualiza esa columna.
 4. Para empezar un calendario vacío, pulsa **Reiniciar calendario**. Puedes usar **Deshacer reinicio** durante la misma visita, antes de volver a cargar un sílabo.
+5. Pulsa **Descargar imagen** para guardar el cuadro actual en PNG. La imagen incluye todas las semanas y cursos, incluso si en pantalla necesitas desplazarte.
 
 El navegador guarda el cuadro actual y conserva el estado vacío si lo reinicias. Si se carga un archivo que no se puede leer, la aplicación muestra una observación y conserva los cursos ya importados. Los PDF se leen en memoria.
 
@@ -24,5 +25,6 @@ El navegador guarda el cuadro actual y conserva el estado vacío si lo reinicias
 - `backend/main.py` recibe los PDF y entrega los datos del calendario.
 - `ejemplo.json` contiene el cuadro inicial generado a partir de los cinco sílabos.
 - `web/src/main.jsx` construye la grilla y el detalle de cada evaluación.
+- `web/src/calendar-image.js` genera el PNG en el navegador a partir de los mismos datos que la grilla.
 
 Desde PowerShell, después de iniciar la app por primera vez, puedes ejecutar `./.venv/Scripts/python.exe -m unittest discover -s tests`. Para editar la interfaz, usa `npm.cmd --prefix web ci` y `npm.cmd --prefix web run build`.
