@@ -1,4 +1,8 @@
-export const percent = value => `${new Intl.NumberFormat('es-PE').format(value)} %`;
+import { units } from './additional-evaluations.js';
+
+const numberFormat = new Intl.NumberFormat('es-PE');
+export const percent = value => `${numberFormat.format(value)} %`;
+export const evaluationValue = item => `${numberFormat.format(item.peso)} ${units[item.unidad] || '%'}`;
 
 export function calendarRows(courses) {
   const byWeek = courses.map(course => {
