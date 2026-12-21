@@ -10,10 +10,17 @@ El calendario agrupa por semana las evaluaciones que figuran en los sílabos. Ca
 4. Para empezar un calendario vacío, pulsa **Reiniciar calendario**. Puedes usar **Deshacer reinicio** durante la misma visita, antes de volver a cargar un sílabo.
 5. Pulsa **Descargar imagen** para guardar el cuadro actual en PNG. La imagen incluye todas las semanas y cursos, incluso si en pantalla necesitas desplazarte.
 6. Usa **Agregar evaluación** para registrar una actividad en una o varias semanas de un curso. Elige puntos o porcentaje y guarda. Las actividades manuales aparecen con borde discontinuo y puedes editarlas o eliminarlas al abrir su detalle.
+7. En **Agregar con IA** puedes escribir, por ejemplo, «Agrega Exposición de 5 puntos a PI en las semanas 3, 8 y 13». Revisa la propuesta y confirma para incorporarla.
 
 El navegador guarda el cuadro actual y conserva el estado vacío si lo reinicias. Si se carga un archivo que no se puede leer, la aplicación muestra una observación y conserva los cursos ya importados. Los PDF se leen en memoria.
 
 Las evaluaciones adicionales se guardan en el navegador junto con el cuadro. Se conservan al volver a cargar el sílabo de ese curso y se incluyen en el PNG con su unidad original. El cálculo de los pesos del sílabo se hace sobre las evaluaciones de su PDF.
+
+## Asistente local
+
+El asistente usa Ollama si está activo en el puerto local 11434. Instala [Ollama](https://ollama.com/download) y ejecuta `ollama pull qwen2.5:1.5b` para activar ese modo. Puedes elegir otro modelo ya instalado con la variable `CALENDARIO_OLLAMA_MODEL`.
+
+Si Ollama no responde, el asistente interpreta indicaciones sencillas con reglas locales y muestra qué método usó. En el mensaje indica un curso cargado, las semanas con números, el valor y la unidad. Puedes poner el nombre de la tarea entre comillas. La propuesta requiere confirmación antes de cambiar el calendario.
 
 ## Criterios de extracción
 

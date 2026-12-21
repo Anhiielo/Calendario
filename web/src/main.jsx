@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CalendarDays, Download, FileText, Plus, RotateCcw, Upload } from 'lucide-react';
+import { CalendarDays, Download, FileText, Plus, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
 import { downloadCalendarImage } from './calendar-image.js';
 import { coursesWithAdditional, saveAdditional } from './additional-evaluations.js';
 import { EvaluationDetails, EvaluationForm } from './evaluation-dialogs.jsx';
+import { AssistantDialog } from './assistant-dialog.jsx';
 import './style.css';
 
 const storageKey = 'calendario-evaluaciones:v1';
@@ -88,6 +89,7 @@ function App() {
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState(null);
   const [editor, setEditor] = useState(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [beforeReset, setBeforeReset] = useState(null);
   const fileInput = useRef(null);
 
@@ -163,6 +165,26 @@ function App() {
     setNotice('Evaluación eliminada.');
   }
 
+  function suggestFromMessage(message, signal) {
+    return request('/api/asistente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        mensaje: message,
+        cursos: courses.map(({ id, nombre, abreviatura }) => ({ id, nombre, abreviatura })),
+      }),
+    });
+  }
+
+  function saveSuggestion(proposal) {
+    saveEvaluation({
+      cursoId: proposal.cursoId, titulo: proposal.titulo, semanas: proposal.semanas,
+      valor: String(proposal.valor), unidad: proposal.unidad,
+    });
+    setAssistantOpen(false);
+  }
+
   async function exportImage() {
     setExporting(true);
     setNotice('');
@@ -188,6 +210,9 @@ function App() {
       <div className="header-actions">
         <button type="button" className="secondary" onClick={() => setEditor({})} disabled={busy || !courses.length}>
           <Plus size={16} /> Agregar evaluación
+        </button>
+        <button type="button" className="secondary" onClick={() => setAssistantOpen(true)} disabled={busy || !courses.length}>
+          <Sparkles size={16} /> Agregar con IA
         </button>
         <button type="button" className="secondary" onClick={exportImage} disabled={exporting || busy || !courses.length}>
           <Download size={16} /> {exporting ? 'Preparando imagen…' : 'Descargar imagen'}
@@ -217,6 +242,8 @@ function App() {
     {selected && <EvaluationDetails selection={selected} onClose={() => setSelected(null)}
       onEdit={editEvaluation} onRemove={removeEvaluation} />}
     {editor && <EvaluationForm courses={courses} entry={editor.entry} onClose={() => setEditor(null)} onSave={saveEvaluation} />}
+    {assistantOpen && <AssistantDialog courses={courses} onClose={() => setAssistantOpen(false)}
+      onSuggest={suggestFromMessage} onConfirm={saveSuggestion} />}
   </main>;
 }
 

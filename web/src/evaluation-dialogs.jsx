@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { evaluationValue } from './calendar.js';
 import { maxAcademicWeek } from './additional-evaluations.js';
 
-function Dialog({ title, subtitle, onClose, children }) {
+export function Dialog({ title, subtitle, onClose, children }) {
   const dialog = useRef(null);
   useEffect(() => {
     dialog.current.showModal();
