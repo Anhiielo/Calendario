@@ -12,7 +12,7 @@
 body { margin: 0; min-width: 320px; }
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .63; }
-button:focus-visible, input:focus-visible, select:focus-visible, .table-wrap:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .table-wrap:focus-visible {
   outline: 2px solid #277557;
   outline-offset: 3px;
 }
@@ -75,10 +75,15 @@ dialog::backdrop { background: #18382b86; }
 .removal p { color: #73322e; font-size: 14px; }
 .evaluation-form { display: grid; gap: 13px; margin-top: 17px; }
 .evaluation-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-.evaluation-form input, .evaluation-form select {
+.evaluation-form input, .evaluation-form select, .evaluation-form textarea {
   min-height: 40px; min-width: 0; width: 100%; padding: 6px 9px; font: inherit; font-weight: 400;
   color: inherit; background: white; border: 1px solid var(--border); border-radius: 6px;
 }
+.assistant-form { gap: 7px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.assistant-form textarea { resize: vertical; }
+.assistant-form button { justify-self: start; }
+.assistant-status { color: var(--muted); margin: 0; font-size: 13px; }
+.evaluation-fields { display: grid; gap: 13px; }
 .evaluation-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .evaluation-form legend { padding: 0 0 6px; font-size: 14px; font-weight: 600; }
 .week-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }

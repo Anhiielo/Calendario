@@ -163,6 +163,18 @@ function App() {
     setNotice('Evaluación eliminada.');
   }
 
+  function suggestFromMessage(message, signal) {
+    return request('/api/asistente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        mensaje: message,
+        cursos: courses.map(({ id, nombre, abreviatura }) => ({ id, nombre, abreviatura })),
+      }),
+    });
+  }
+
   async function exportImage() {
     setExporting(true);
     setNotice('');
@@ -216,7 +228,8 @@ function App() {
       </div>}
     {selected && <EvaluationDetails selection={selected} onClose={() => setSelected(null)}
       onEdit={editEvaluation} onRemove={removeEvaluation} />}
-    {editor && <EvaluationForm courses={courses} entry={editor.entry} onClose={() => setEditor(null)} onSave={saveEvaluation} />}
+    {editor && <EvaluationForm courses={courses} entry={editor.entry} onClose={() => setEditor(null)}
+      onSave={saveEvaluation} onSuggest={suggestFromMessage} />}
   </main>;
 }
 

@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from backend.asistente import AssistantRequest, Suggestion, suggest_evaluation
 from backend.silabos import COURSE_ORDER, MAX_BYTES, MAX_FILES, SilaboError, extract_syllabus
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,10 @@ def create_app():
         if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
             return JSONResponse({"detail": "Origen de la solicitud inválido."}, status_code=403)
         return await call_next(request)
+
+    @app.post("/api/asistente", response_model=Suggestion)
+    def assistant(request: AssistantRequest):
+        return suggest_evaluation(request)
 
     @app.post("/api/silabos")
     async def import_syllabi(archivos: Annotated[list[UploadFile], File()]):
