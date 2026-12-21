@@ -1,0 +1,195 @@
+{
+  "cursos": [
+    {
+      "id": "estructuras de datos ii",
+      "nombre": "Estructuras de Datos II",
+      "abreviatura": "EDA",
+      "periodo": "2026-2",
+      "archivo": "2026-2 SIL ESTRUCTURA DE DATOS II.pdf",
+      "evaluaciones": [
+        {
+          "semana": 4,
+          "tipo": "Ejercicio individual 1",
+          "etiqueta": "Ejercicio 1",
+          "peso": 15.0,
+          "pagina": 4
+        },
+        {
+          "semana": 8,
+          "tipo": "Ejercicio individual 2",
+          "etiqueta": "Ejercicio 2",
+          "peso": 20.0,
+          "pagina": 4
+        },
+        {
+          "semana": 13,
+          "tipo": "Proyecto*",
+          "etiqueta": "Proyecto",
+          "peso": 30.0,
+          "pagina": 4
+        },
+        {
+          "semana": 15,
+          "tipo": "Ejercicio individual 3",
+          "etiqueta": "Ejercicio 3",
+          "peso": 35.0,
+          "pagina": 4
+        }
+      ],
+      "observaciones": []
+    },
+    {
+      "id": "propuesta de investigacion",
+      "nombre": "Propuesta de Investigación",
+      "abreviatura": "PI",
+      "periodo": "2026-2",
+      "archivo": "2026-2 SIL PROPUESTA DE INVESTIGACION.pdf",
+      "evaluaciones": [
+        {
+          "semana": 5,
+          "tipo": "Trabajo de investigación",
+          "etiqueta": "Proyecto",
+          "peso": 20.0,
+          "pagina": 3
+        },
+        {
+          "semana": 10,
+          "tipo": "Trabajo de investigación",
+          "etiqueta": "Proyecto",
+          "peso": 30.0,
+          "pagina": 3
+        },
+        {
+          "semana": 15,
+          "tipo": "Trabajo de investigación",
+          "etiqueta": "Proyecto",
+          "peso": 50.0,
+          "pagina": 3
+        }
+      ],
+      "observaciones": []
+    },
+    {
+      "id": "gestion de operaciones",
+      "nombre": "Gestión de Operaciones",
+      "abreviatura": "GO",
+      "periodo": "2026-2",
+      "archivo": "650019.pdf",
+      "evaluaciones": [
+        {
+          "semana": 5,
+          "tipo": "Examen Escrito",
+          "etiqueta": "Examen",
+          "peso": 25.0,
+          "pagina": 4
+        },
+        {
+          "semana": 9,
+          "tipo": "Examen Escrito",
+          "etiqueta": "Examen",
+          "peso": 25.0,
+          "pagina": 4
+        },
+        {
+          "semana": 13,
+          "tipo": "Examen Escrito",
+          "etiqueta": "Examen",
+          "peso": 15.0,
+          "pagina": 4
+        },
+        {
+          "semana": 15,
+          "tipo": "Exposición",
+          "etiqueta": "Exposición",
+          "peso": 35.0,
+          "pagina": 4
+        }
+      ],
+      "observaciones": []
+    },
+    {
+      "id": "gestion de proyectos",
+      "nombre": "Gestión de proyectos",
+      "abreviatura": "GP",
+      "periodo": "2026-2",
+      "archivo": "5674.pdf",
+      "evaluaciones": [
+        {
+          "semana": 6,
+          "tipo": "Examen Escrito",
+          "etiqueta": "Examen",
+          "peso": 15.0,
+          "pagina": 3
+        },
+        {
+          "semana": 8,
+          "tipo": "Proyecto",
+          "etiqueta": "Proyecto",
+          "peso": 30.0,
+          "pagina": 3
+        },
+        {
+          "semana": 12,
+          "tipo": "Examen Escrito",
+          "etiqueta": "Examen",
+          "peso": 20.0,
+          "pagina": 3
+        },
+        {
+          "semana": 15,
+          "tipo": "Proyecto",
+          "etiqueta": "Proyecto",
+          "peso": 35.0,
+          "pagina": 3
+        }
+      ],
+      "observaciones": []
+    },
+    {
+      "id": "planeamiento estrategico",
+      "nombre": "Planeamiento Estratégico",
+      "abreviatura": "PE",
+      "periodo": "2026-2",
+      "archivo": "650033.pdf",
+      "evaluaciones": [
+        {
+          "semana": 3,
+          "tipo": "Examen escrito",
+          "etiqueta": "Examen",
+          "peso": 15.0,
+          "pagina": 3
+        },
+        {
+          "semana": 6,
+          "tipo": "Examen escrito",
+          "etiqueta": "Examen",
+          "peso": 15.0,
+          "pagina": 3
+        },
+        {
+          "semana": 9,
+          "tipo": "Trabajo de Producción",
+          "etiqueta": "Proyecto",
+          "peso": 20.0,
+          "pagina": 3
+        },
+        {
+          "semana": 12,
+          "tipo": "Examen escrito",
+          "etiqueta": "Examen",
+          "peso": 15.0,
+          "pagina": 3
+        },
+        {
+          "semana": 15,
+          "tipo": "Trabajo de Producción",
+          "etiqueta": "Proyecto",
+          "peso": 35.0,
+          "pagina": 3
+        }
+      ],
+      "observaciones": []
+    }
+  ],
+  "errores": []
+}

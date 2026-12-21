@@ -1,0 +1,211 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { CalendarDays, FileText, RotateCcw, Upload, X } from 'lucide-react';
+import './style.css';
+
+const storageKey = 'calendario-evaluaciones:v1';
+const percent = value => `${new Intl.NumberFormat('es-PE').format(value)} %`;
+
+function readSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved?.cursos)) return saved;
+  } catch {
+    // Browser storage is optional.
+  }
+  return null;
+}
+
+function remember(data) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+  } catch {
+    // Keep the calendar available for this visit.
+  }
+}
+
+function mergeCourses(current, incoming) {
+  const courses = new Map(current.map(course => [course.id, course]));
+  for (const course of incoming) courses.set(course.id, course);
+  return [...courses.values()];
+}
+
+async function request(path, options) {
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof data.detail === 'string' ? data.detail : 'Ocurrió un problema al leer los sílabos.');
+  }
+  return data;
+}
+
+function evaluationStyle(label) {
+  if (label === 'Proyecto') return 'project';
+  if (label === 'Exposición') return 'oral';
+  return 'assessment';
+}
+
+function Calendar({ courses, onSelect }) {
+  const weeks = Math.max(16, ...courses.flatMap(course => course.evaluaciones.map(item => item.semana)));
+  return <div className="table-wrap" tabIndex={0} aria-label="Calendario por semana y curso">
+    <table aria-label="Cuadro de evaluaciones">
+      <thead>
+        <tr><th scope="col">Semana</th>{courses.map(course =>
+          <th scope="col" key={course.id}>
+            <strong>{course.abreviatura}</strong>
+            <span>{course.nombre}</span>
+          </th>,
+        )}</tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: weeks }, (_, index) => index + 1).map(week =>
+          <tr key={week}>
+            <th scope="row">{week}</th>
+            {courses.map(course =>
+              <td key={course.id}>
+                {course.evaluaciones.filter(item => item.semana === week).map((item, index) =>
+                  <button
+                    key={index}
+                    type="button"
+                    className={`evaluation ${evaluationStyle(item.etiqueta)}`}
+                    aria-label={`${course.abreviatura}, semana ${week}, ${item.tipo}, ${percent(item.peso)}`}
+                    onClick={() => onSelect({ item, course })}
+                  >
+                    <span>{item.etiqueta}</span>
+                    <strong>{percent(item.peso)}</strong>
+                  </button>,
+                )}
+              </td>,
+            )}
+          </tr>,
+        )}
+      </tbody>
+    </table>
+  </div>;
+}
+
+function Details({ selection, onClose }) {
+  const dialog = useRef(null);
+  const { item, course } = selection;
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  return <dialog ref={dialog} aria-labelledby="details-title" onCancel={event => { event.preventDefault(); onClose(); }}
+    onClick={event => { if (event.target === dialog.current) onClose(); }}>
+    <div className="details">
+      <div className="details-heading">
+        <div><p>{course.nombre}</p><h2 id="details-title">{item.tipo}</h2></div>
+        <button className="icon-button" aria-label="Cerrar detalle" onClick={onClose}><X size={20} /></button>
+      </div>
+      <dl>
+        <div><dt>Semana</dt><dd>{item.semana}</dd></div>
+        <div><dt>Peso</dt><dd>{percent(item.peso)}</dd></div>
+        <div className="source"><dt>Fuente</dt><dd>{course.archivo}, página {item.pagina}</dd></div>
+      </dl>
+    </div>
+  </dialog>;
+}
+
+function App() {
+  const [data, setData] = useState(readSaved);
+  const [errors, setErrors] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(!data);
+  const [selected, setSelected] = useState(null);
+  const [beforeReset, setBeforeReset] = useState(null);
+  const fileInput = useRef(null);
+
+  useEffect(() => {
+    if (data) return;
+    request('/api/ejemplo')
+      .then(setData)
+      .catch(error => setErrors([{ archivo: 'Calendario de ejemplo', mensaje: error.message }]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function resetCalendar() {
+    const empty = { cursos: [] };
+    setBeforeReset(data);
+    setData(empty);
+    remember(empty);
+    setErrors([]);
+    setSelected(null);
+    setNotice('Calendario reiniciado. Carga el primer sílabo.');
+  }
+
+  function undoReset() {
+    setData(beforeReset);
+    remember(beforeReset);
+    setBeforeReset(null);
+    setErrors([]);
+    setNotice('Calendario anterior restaurado.');
+  }
+
+  async function importSyllabi(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+    setBusy(true);
+    setErrors([]);
+    setNotice('');
+    try {
+      const payload = new FormData();
+      files.forEach(file => payload.append('archivos', file));
+      const result = await request('/api/silabos', { method: 'POST', body: payload });
+      if (result.cursos.length) {
+        const updated = { cursos: mergeCourses(data?.cursos || [], result.cursos) };
+        setData(updated);
+        remember(updated);
+        setBeforeReset(null);
+        setNotice(result.cursos.length === 1 ? 'Se leyó 1 sílabo.' : `Se leyeron ${result.cursos.length} sílabos.`);
+      }
+      setErrors(result.errores);
+    } catch (error) {
+      setErrors([{ archivo: 'Carga de sílabos', mensaje: error.message }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const courses = data?.cursos || [];
+  const count = courses.reduce((total, course) => total + course.evaluaciones.length, 0);
+  const periods = [...new Set(courses.map(course => course.periodo).filter(Boolean))];
+  const observations = courses.flatMap(course => course.observaciones.map(mensaje => ({ archivo: course.abreviatura, mensaje })));
+
+  return <main>
+    <header className="page-header">
+      <div className="identity"><span className="logo"><CalendarDays size={27} /></span>
+        <div><h1>Calendario de evaluaciones</h1>
+          <p>{periods.length ? periods.join(' · ') : 'Planificación académica'}{courses.length > 0 && ` · ${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'} · ${count} ${count === 1 ? 'evaluación' : 'evaluaciones'}`}</p>
+        </div>
+      </div>
+      <input type="file" ref={fileInput} accept="application/pdf,.pdf" multiple onChange={importSyllabi} hidden aria-label="Archivos de sílabo" />
+      <div className="header-actions">
+        <button type="button" className="secondary" onClick={resetCalendar} disabled={busy || !courses.length}>
+          <RotateCcw size={16} /> Reiniciar calendario
+        </button>
+        <button type="button" className="primary" onClick={() => fileInput.current.click()} disabled={busy || loading}>
+          <Upload size={17} /> {busy ? 'Leyendo sílabos…' : 'Cargar sílabos'}
+        </button>
+      </div>
+    </header>
+    {notice && <p className="notice" role="status">{notice}</p>}
+    {beforeReset && <button type="button" className="undo-button" onClick={undoReset} disabled={busy}>Deshacer reinicio</button>}
+    {(errors.length > 0 || observations.length > 0) &&
+      <ul className="messages" aria-label="Observaciones de lectura">
+        {[...errors, ...observations].map(({ archivo, mensaje }, index) =>
+          <li key={index}><strong>{archivo}</strong> · {mensaje}</li>,
+        )}
+      </ul>}
+    {courses.length ? <Calendar courses={courses} onSelect={setSelected} /> :
+      <div className="empty">
+        <FileText size={29} />
+        <h2>{loading ? 'Cargando el calendario…' : 'Carga tus sílabos'}</h2>
+        {!loading && <p>Selecciona un PDF o varios para empezar a armar tu cuadro.</p>}
+      </div>}
+    {selected && <Details selection={selected} onClose={() => setSelected(null)} />}
+  </main>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
