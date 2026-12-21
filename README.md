@@ -11,10 +11,13 @@ El calendario agrupa por semana las evaluaciones que figuran en los sílabos. Ca
 5. Pulsa **Descargar imagen** para guardar el cuadro actual en PNG. La imagen incluye todas las semanas y cursos, incluso si en pantalla necesitas desplazarte.
 6. Usa **Agregar evaluación** para registrar una actividad en una o varias semanas de un curso. Elige puntos o porcentaje y guarda. Las actividades manuales aparecen con borde discontinuo y puedes editarlas o eliminarlas al abrir su detalle.
 7. Dentro de **Agregar evaluación** puedes escribir, por ejemplo, «Agrega Exposición de 5 puntos a PI en las semanas 3, 8 y 13». Pulsa **Completar formulario**, ajusta los campos que quieras y guarda con el mismo botón del formulario.
+8. Para reprogramar una evaluación, arrástrala a otra semana de su curso. También puedes abrir su detalle, pulsar **Mover de semana** y confirmar una de las semanas disponibles. El destino debe estar libre y respetar el orden del curso. Las demás evaluaciones conservan su semana.
 
 El navegador guarda el cuadro actual y conserva el estado vacío si lo reinicias. Si se carga un archivo que no se puede leer, la aplicación muestra una observación y conserva los cursos ya importados. Los PDF se leen en memoria.
 
 Las evaluaciones adicionales se guardan en el navegador junto con el cuadro. Se conservan al volver a cargar el sílabo de ese curso y se incluyen en el PNG con su unidad original. El cálculo de los pesos del sílabo se hace sobre las evaluaciones de su PDF.
+
+Los cambios de semana se guardan en el navegador y aparecen en la imagen exportada. Si la evaluación viene de un sílabo, su detalle también muestra la semana original cuando la cambias.
 
 ## Asistente local
 
