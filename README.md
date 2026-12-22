@@ -2,6 +2,8 @@
 
 El calendario agrupa por semana las evaluaciones que figuran en los sílabos. Cada celda muestra el tipo de actividad y su peso. Al abrirla puedes consultar el nombre original, el PDF de origen y la página.
 
+Cuantas más evaluaciones haya en una semana, más intenso será el color de su número. El tono más fuerte corresponde a cinco o más. El color cuenta todos los cursos y aparece también en el PNG.
+
 ## Abrir en Windows
 
 1. Ejecuta `iniciar.cmd`. La primera vez instala las dependencias en un entorno virtual de esta carpeta.

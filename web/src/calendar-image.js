@@ -1,11 +1,10 @@
-import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
+import { calendarRows, evaluationStyle, evaluationValue, weekLoadColor } from './calendar.js';
 
 const colors = {
   ink: '#12281f',
   muted: '#4f6358',
   grid: '#b9ccbb',
   header: '#f4c25b',
-  week: '#dbeed8',
   rows: ['#e7f4e6', '#edf7eb'],
   evaluation: {
     assessment: '#d0e8d7',
@@ -93,9 +92,9 @@ export async function downloadCalendarImage(courses, subtitle) {
     });
   });
   let y = tableTop + headerHeight;
-  rows.forEach(({ week, cells }, index) => {
+  rows.forEach(({ week, cells, total }, index) => {
     const rowHeight = rowHeights[index];
-    cell(padding, y, weekWidth, rowHeight, colors.week);
+    cell(padding, y, weekWidth, rowHeight, weekLoadColor(total));
     text(String(week), padding + weekWidth / 2, y + rowHeight / 2, weekWidth - 8, 14, 600);
     cells.forEach((items, column) => {
       const x = padding + weekWidth + courseWidth * column;
