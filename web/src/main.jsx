@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CalendarDays, Download, FileText, Plus, RotateCcw, Upload } from 'lucide-react';
-import { calendarRows, evaluationStyle, evaluationValue } from './calendar.js';
+import { calendarRows, evaluationStyle, evaluationValue, weekLoadColor } from './calendar.js';
 import { downloadCalendarImage } from './calendar-image.js';
 import { saveAdditional } from './additional-evaluations.js';
 import { EvaluationDetails, EvaluationForm } from './evaluation-dialogs.jsx';
@@ -66,9 +66,12 @@ function Calendar({ courses, rows, busy, onSelect, onDropEvaluation }) {
         )}</tr>
       </thead>
       <tbody>
-        {rows.map(({ week, cells }) =>
-          <tr key={week}>
-            <th scope="row">{week}</th>
+        {rows.map(({ week, cells, total }) => {
+          const loadLabel = `${total} ${total === 1 ? 'evaluación' : 'evaluaciones'}`;
+          return <tr key={week}>
+            <th scope="row" aria-description={loadLabel} title={loadLabel} style={{ backgroundColor: weekLoadColor(total) }}>
+              {week}
+            </th>
             {courses.map((course, column) =>
               <td key={course.id}
                 className={course.id === dragging?.courseId && destinationWeeks?.has(week) ? 'drop-target' : undefined}
@@ -100,8 +103,8 @@ function Calendar({ courses, rows, busy, onSelect, onDropEvaluation }) {
                 )}
               </td>,
             )}
-          </tr>,
-        )}
+          </tr>;
+        })}
       </tbody>
     </table>
   </div>;
